@@ -81,6 +81,26 @@ class UserActivityTest extends TestCase
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
     }
 
+    public function test_admin_dashboard_stat_cards_use_database_values(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pending = User::factory()->create();
+        $approved = User::factory()->create();
+        $denied = User::factory()->create();
+
+        Application::factory()->for($pending)->create(['status' => 'pending']);
+        Application::factory()->for($approved)->create(['status' => 'approved']);
+        Application::factory()->for($denied)->create(['status' => 'denied']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('<div class="stat-value">3</div>', false)
+            ->assertSee('<div class="stat-value">1</div>', false)
+            ->assertSee('Registered Users')
+            ->assertSee('Automatic Backup');
+    }
+
     public function test_authenticated_request_and_logout_refresh_last_activity(): void
     {
         $user = User::factory()->create(['last_active_at' => now()->subDays(3)]);

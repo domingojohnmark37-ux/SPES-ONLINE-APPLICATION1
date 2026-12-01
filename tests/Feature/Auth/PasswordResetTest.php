@@ -42,6 +42,20 @@ class PasswordResetTest extends TestCase
             ->assertSee('Confirm Password');
     }
 
+    public function test_entering_email_normalizes_the_reset_flow_address(): void
+    {
+        $user = User::factory()->create(['email' => 'reset-user@example.test']);
+
+        $this->post('/forgot-password', ['email' => '  RESET-USER@EXAMPLE.TEST  '])
+            ->assertRedirect(route('password.reset'))
+            ->assertSessionHas('password_reset_email', 'reset-user@example.test');
+
+        $this->get(route('password.reset'))
+            ->assertOk()
+            ->assertSee('Create New Password')
+            ->assertSee('Confirm Password');
+    }
+
     public function test_submitting_new_password_sends_an_otp_without_changing_password(): void
     {
         Mail::fake();

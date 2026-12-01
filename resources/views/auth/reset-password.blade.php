@@ -1,39 +1,57 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        Choose a new password for <strong>{{ $email }}</strong>. We will email you a code to confirm the change.
-    </div>
+    <section class="password-recovery-content" aria-labelledby="password-recovery-title">
+        <a class="password-recovery-brand" href="{{ url('/') }}" aria-label="{{ __('SPES home') }}">
+            <img src="{{ asset('images/peso_lallo.jpg') }}" alt="">
+            <span><strong>SPES</strong><small>PESO LAL-LO</small></span>
+        </a>
 
-    <form method="POST" action="{{ route('password.store') }}">
-        @csrf
+        <header class="password-recovery-heading">
+            <h1 id="password-recovery-title">{{ __('Create New Password') }}</h1>
+            <p>{{ __('Choose a strong password for') }} <strong>{{ $email }}</strong>. {{ __('We will email you a 6-digit code to confirm the change.') }}</p>
+        </header>
 
-        <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <x-auth-session-status class="password-recovery-status" :status="session('status')" />
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+        <form method="POST" action="{{ route('password.store') }}" class="password-recovery-form">
+            @csrf
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+            <x-input-error :messages="$errors->get('email')" class="password-recovery-error" />
 
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
+            <div class="password-recovery-field">
+                <x-input-label for="password" :value="__('New Password')" />
+                <x-text-input
+                    id="password"
+                    class="password-recovery-input"
+                    type="password"
+                    name="password"
+                    required
+                    autofocus
+                    autocomplete="new-password"
+                />
+                <x-input-error :messages="$errors->get('password')" class="password-recovery-error" />
+            </div>
 
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
+            <div class="password-recovery-field">
+                <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+                <x-text-input
+                    id="password_confirmation"
+                    class="password-recovery-input"
+                    type="password"
+                    name="password_confirmation"
+                    required
+                    autocomplete="new-password"
+                />
+                <x-input-error :messages="$errors->get('password_confirmation')" class="password-recovery-error" />
+            </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
+            <button type="submit" class="password-recovery-submit">
                 {{ __('Send confirmation code') }}
-            </x-primary-button>
-        </div>
-    </form>
+            </button>
+        </form>
 
-    <p class="mt-4 text-sm text-gray-600">
-        <a href="{{ route('password.request') }}">{{ __('Use a different email') }}</a>
-    </p>
+        <a class="password-recovery-back" href="{{ route('password.request') }}">
+            <x-icon class="fa-solid fa-arrow-left" aria-hidden="true" />
+            {{ __('Use a different email') }}
+        </a>
+    </section>
 </x-guest-layout>

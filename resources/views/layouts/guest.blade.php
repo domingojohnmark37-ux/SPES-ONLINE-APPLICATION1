@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    @php($isPasswordRecovery = request()->routeIs('password.request'))
+    @php($isPasswordRecovery = request()->routeIs([
+        'password.request',
+        'password.reset',
+        'password.verify',
+        'password.verify.submit',
+        'password.verify.resend',
+    ]))
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

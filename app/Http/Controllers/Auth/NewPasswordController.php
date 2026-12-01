@@ -8,6 +8,7 @@ use App\Models\PendingPasswordReset;
 use App\Models\User;
 use App\Services\AdminPasswordPolicy;
 use App\Services\AuditLogger;
+use App\Support\MailDeliveryDiagnostics;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,19 @@ class NewPasswordController extends Controller
             ]);
         }
 
+        $mailConfiguration = MailDeliveryDiagnostics::configurationStatus();
+        if (! app()->environment('testing') && ! $mailConfiguration['ready']) {
+            Log::error('Password reset verification email configuration is incomplete.', [
+                'flow' => 'password_reset',
+                'mailer' => $mailConfiguration['mailer'],
+                'missing_settings' => $mailConfiguration['missing'],
+            ]);
+
+            return back()->withErrors([
+                'email' => 'Password reset verification email is unavailable. Please try again later.',
+            ]);
+        }
+
         $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         try {
             DB::transaction(function () use ($user, $flowToken, $request, $pin): void {
@@ -92,7 +106,7 @@ class NewPasswordController extends Controller
             Log::error('Password reset verification email delivery failed.', [
                 'mailer' => config('mail.default'),
                 'flow' => 'password_reset',
-                'exception' => $e::class,
+                ...MailDeliveryDiagnostics::exceptionContext($e, $user->email, $pin),
             ]);
             PendingPasswordReset::query()->where('token', $flowToken)->delete();
             $request->session()->forget([
@@ -229,6 +243,18 @@ class NewPasswordController extends Controller
                 'pin' => 'Password reset verification email is unavailable. Please try again later.',
             ]);
         }
+        $mailConfiguration = MailDeliveryDiagnostics::configurationStatus();
+        if (! app()->environment('testing') && ! $mailConfiguration['ready']) {
+            Log::error('Password reset verification resend configuration is incomplete.', [
+                'flow' => 'password_reset_resend',
+                'mailer' => $mailConfiguration['mailer'],
+                'missing_settings' => $mailConfiguration['missing'],
+            ]);
+
+            return back()->withErrors([
+                'pin' => 'Password reset verification email is unavailable. Please try again later.',
+            ]);
+        }
 
         $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         try {
@@ -267,7 +293,7 @@ class NewPasswordController extends Controller
             Log::error('Password reset verification resend failed.', [
                 'mailer' => config('mail.default'),
                 'flow' => 'password_reset',
-                'exception' => $e::class,
+                ...MailDeliveryDiagnostics::exceptionContext($e, null, $pin),
             ]);
 
             if ($request->expectsJson()) {

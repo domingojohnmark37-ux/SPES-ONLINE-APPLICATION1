@@ -21,6 +21,9 @@ class PasswordResetLinkController extends Controller
     /** Begin the password reset flow without revealing whether the email exists. */
     public function store(Request $request): RedirectResponse
     {
+        $email = mb_strtolower(trim((string) $request->input('email')));
+        $request->merge(['email' => $email]);
+
         $request->validate([
             'email' => ['required', 'email'],
         ]);
@@ -33,7 +36,7 @@ class PasswordResetLinkController extends Controller
         $request->session()->regenerate();
         $request->session()->put([
             'password_reset_flow_token' => (string) Str::uuid(),
-            'password_reset_email' => strtolower(trim($request->input('email'))),
+            'password_reset_email' => $email,
         ]);
 
         return redirect()->route('password.reset');
